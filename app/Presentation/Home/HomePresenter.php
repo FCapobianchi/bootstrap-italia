@@ -3,8 +3,8 @@
 namespace App\Presentation\Home;
 
 use Nette;
+use App\Presentation\DefaultPresenter;
 
-
-final class HomePresenter extends Nette\Application\UI\Presenter
-{
+final class HomePresenter extends DefaultPresenter {
+    
 }
