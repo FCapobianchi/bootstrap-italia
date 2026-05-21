@@ -49,7 +49,7 @@
 
   <div class="it-header-wrapper">
     <div class="it-header-slim-wrapper">
-      <div class="container">
+      <div class="container-fluid">
         <div class="row">
           <div class="col-12">
             <div class="it-header-slim-wrapper-content">
@@ -106,7 +106,7 @@
     </div>
     <div class="it-nav-wrapper">
       <div class="it-header-center-wrapper">
-        <div class="container">
+        <div class="container-fluid">
           <div class="row">
             <div class="col-12">
               <div class="it-header-center-content-wrapper">
@@ -163,7 +163,7 @@
         </div>
       </div>
       <div class="it-header-navbar-wrapper">
-        <div class="container">
+        <div class="container-fluid">
           <div class="row">
             <div class="col-12">
               <!--start nav-->
@@ -298,13 +298,13 @@
     </div>
   </div>
 
-  <div class="container my-4">
+  <div class="container-fluid my-4">
     <div class="my-5">
-      <div class="container">
+      <div class="container-fluid">
         <div class="row">
-          <div class="col-12 col-md-6 col-lg-4">
-		  	<div n:foreach="$flashes as $flash" n:class="flash, $flash->type">{$flash->message}</div>
-		  	{include content}
+          <div class="col">
+            <div n:foreach="$flashes as $flash" n:class="flash, $flash->type">{$flash->message}</div>
+            {include content}
           </div>
         </div>
       </div>
@@ -313,7 +313,7 @@
 
   <footer class="it-footer">
     <div class="it-footer-main">
-      <div class="container">
+      <div class="container-fluid">
         <section>
           <div class="row clearfix">
             <div class="col-sm-12">
@@ -454,7 +454,7 @@
       </div>
     </div>
     <div class="it-footer-small-prints clearfix">
-      <div class="container">
+      <div class="container-fluid">
         <h3 class="visually-hidden">Sezione Link Utili</h3>
         <ul class="it-footer-small-prints-list list-inline mb-0 d-flex flex-column flex-md-row">
           <li class="list-inline-item"><a href="#" title="Note Legali">Media policy</a></li>

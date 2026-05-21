@@ -17,6 +17,7 @@
 		"dev": "vite",
 		"update": "npm update",
 		"build": "vite build",
-		"static": "node cp-static.js"
+		"static": "node cp-static.js",
+		"all": "npm run update && npm run build && npm run static"
 	}
 }
