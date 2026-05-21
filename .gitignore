@@ -1,0 +1,10 @@
+.DS_Store
+._*
+.vscode/
+.scannerwork
+node_modules
+package-lock.json
+composer.lock
+template
+sonarqube.txt
+sonar-project.properties
