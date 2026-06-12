@@ -1,11 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
-
-declare(strict_types=1);
 
 namespace Nette\Application\UI;
 
@@ -24,6 +22,7 @@ final class AccessPolicy
 	private Presenter $presenter;
 
 
+	/** @param  \ReflectionClass<object>|\ReflectionMethod  $element */
 	public function __construct(
 		private readonly \ReflectionClass|\ReflectionMethod $element,
 	) {
@@ -32,7 +31,7 @@ final class AccessPolicy
 
 	public function checkAccess(Component $component): void
 	{
-		$this->presenter ??= $component->getPresenterIfExists() ??
+		$this->presenter ??= $component->getPresenter(throw: false) ??
 			throw new Nette\InvalidStateException('Presenter is required for checking requirements of ' . Reflection::toString($this->element));
 
 		$attrs = $this->getAttributes();
@@ -62,6 +61,10 @@ final class AccessPolicy
 	}
 
 
+	/**
+	 * @param  Attributes\Requires[]  $attrs
+	 * @return Attributes\Requires[]
+	 */
 	private function applyInternalRules(array $attrs, Component $component): array
 	{
 		if (
@@ -79,11 +82,11 @@ final class AccessPolicy
 	private function checkAttribute(Attributes\Requires $attribute): void
 	{
 		if ($attribute->methods !== null) {
-			$this->checkHttpMethod($attribute);
+			$this->checkHttpMethod($attribute->methods);
 		}
 
 		if ($attribute->actions !== null) {
-			$this->checkActions($attribute);
+			$this->checkActions($attribute->actions);
 		}
 
 		if ($attribute->forward && !$this->presenter->isForwarded()) {
@@ -100,7 +103,8 @@ final class AccessPolicy
 	}
 
 
-	private function checkActions(Attributes\Requires $attribute): void
+	/** @param  list<string>  $actions */
+	private function checkActions(array $actions): void
 	{
 		if (
 			$this->element instanceof \ReflectionMethod
@@ -109,19 +113,20 @@ final class AccessPolicy
 			throw new \LogicException('Requires(actions) used by ' . Reflection::toString($this->element) . ' is allowed only in presenter.');
 		}
 
-		if (!in_array($this->presenter->getAction(), $attribute->actions, strict: true)) {
+		if (!in_array($this->presenter->getAction(), $actions, strict: true)) {
 			$this->presenter->error("Action '{$this->presenter->getAction()}' is not allowed by " . Reflection::toString($this->element));
 		}
 	}
 
 
-	private function checkHttpMethod(Attributes\Requires $attribute): void
+	/** @param  list<string>  $methods */
+	private function checkHttpMethod(array $methods): void
 	{
 		if ($this->element instanceof \ReflectionClass) {
 			$this->presenter->allowedMethods = []; // bypass Presenter::checkHttpMethod()
 		}
 
-		$allowed = array_map(strtoupper(...), $attribute->methods);
+		$allowed = array_map(strtoupper(...), $methods);
 		$method = $this->presenter->getHttpRequest()->getMethod();
 
 		if ($allowed !== ['*'] && !in_array($method, $allowed, strict: true)) {

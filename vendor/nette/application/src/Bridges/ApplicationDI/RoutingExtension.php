@@ -1,11 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
-
-declare(strict_types=1);
 
 namespace Nette\Bridges\ApplicationDI;
 
@@ -17,6 +15,12 @@ use Tracy;
 
 /**
  * Routing extension for Nette DI.
+ *
+ * @property object{
+ *     debugger: bool|null,
+ *     routes: array<string, string>,
+ *     cache: bool,
+ * } $config
  */
 final class RoutingExtension extends Nette\DI\CompilerExtension
 {
@@ -86,7 +90,7 @@ final class RoutingExtension extends Nette\DI\CompilerExtension
 		if ($this->config->cache) {
 			$builder = $this->getContainerBuilder();
 			$def = $builder->getDefinitionByType(Nette\Routing\Router::class);
-			$method = $class->getMethod(Nette\DI\Container::getMethodName($def->getName()));
+			$method = $class->getMethod(Nette\DI\Container::getMethodName((string) $def->getName()));
 			try {
 				$router = eval($method->getBody());
 				if ($router instanceof Nette\Application\Routers\RouteList) {

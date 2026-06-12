@@ -1,11 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 /**
  * This file is part of the Latte (https://latte.nette.org)
  * Copyright (c) 2008 David Grudl (https://davidgrudl.com)
  */
-
-declare(strict_types=1);
 
 namespace Nette\Bridges\ApplicationLatte\Nodes;
 
@@ -21,6 +19,7 @@ use Latte\Compiler\Tag;
  * {link destination [,] [params]}
  * {plink destination [,] [params]}
  * n:href="destination [,] [params]"
+ * Generates URL to presenter action or signal.
  */
 class LinkNode extends StatementNode
 {
@@ -57,7 +56,7 @@ class LinkNode extends StatementNode
 	public function print(PrintContext $context): string
 	{
 		if ($this->mode === 'href') {
-			$context->beginEscape()->enterHtmlAttribute(null);
+			$context->beginEscape()->enterHtmlAttribute();
 			$res = $context->format(
 				<<<'XX'
 						echo ' href="'; echo %modify($this->global->uiControl->link(%node, %node?)) %line; echo '"';

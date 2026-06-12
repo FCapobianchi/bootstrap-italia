@@ -1,11 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 /**
  * This file is part of the Latte (https://latte.nette.org)
  * Copyright (c) 2008 David Grudl (https://davidgrudl.com)
  */
-
-declare(strict_types=1);
 
 namespace Nette\Bridges\ApplicationLatte\Nodes;
 
@@ -17,6 +15,7 @@ use Nette\Bridges\ApplicationLatte\Template;
 
 /**
  * {templatePrint [ClassName]}
+ * Generates template class extending Nette\Bridges\ApplicationLatte\Template.
  */
 class TemplatePrintNode extends Latte\Essential\Nodes\TemplatePrintNode
 {
@@ -26,6 +25,7 @@ class TemplatePrintNode extends Latte\Essential\Nodes\TemplatePrintNode
 	}
 
 
+	/** @param  array<string, mixed>  $params */
 	public static function printClass(array $params, string $parentClass): void
 	{
 		$bp = new Latte\Essential\Blueprint;

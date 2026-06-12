@@ -1,11 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
-
-declare(strict_types=1);
 
 namespace Nette\Application\Routers;
 
@@ -44,7 +42,7 @@ class Route extends Nette\Routing\Route implements Nette\Routing\Router
 
 	/**
 	 * @param  string  $mask  e.g. '<presenter>/<action>/<id \d{1,3}>'
-	 * @param  array|string|\Closure  $metadata  default values or metadata or callback for NetteModule\MicroPresenter
+	 * @param  array<string, mixed>|string|\Closure(Nette\Http\IRequest, Nette\Http\IResponse): Nette\Application\Response  $metadata  default values or metadata or callback for NetteModule\MicroPresenter
 	 */
 	public function __construct(string $mask, array|string|\Closure $metadata = [])
 	{
@@ -87,7 +85,7 @@ class Route extends Nette\Routing\Route implements Nette\Routing\Router
 
 		$presenter = $params[self::PresenterKey] ?? null;
 		if (isset($this->getMetadata()[self::ModuleKey], $params[self::ModuleKey]) && is_string($presenter)) {
-			$params[self::PresenterKey] = $params[self::ModuleKey] . ':' . $params[self::PresenterKey];
+			$params[self::PresenterKey] = $params[self::ModuleKey] . ':' . $presenter;
 		}
 
 		unset($params[self::ModuleKey]);
@@ -98,6 +96,7 @@ class Route extends Nette\Routing\Route implements Nette\Routing\Router
 
 	/**
 	 * Constructs absolute URL from array.
+	 * @param  array<string, mixed>  $params
 	 */
 	public function constructUrl(array $params, Nette\Http\UrlScript $refUrl): ?string
 	{
@@ -121,7 +120,10 @@ class Route extends Nette\Routing\Route implements Nette\Routing\Router
 	}
 
 
-	/** @internal */
+	/**
+	 * @return array<string, mixed>
+	 * @internal
+	 */
 	public function getConstantParameters(): array
 	{
 		$res = parent::getConstantParameters();

@@ -1,11 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
-
-declare(strict_types=1);
 
 namespace NetteModule;
 
@@ -34,9 +32,6 @@ final class MicroPresenter implements Application\IPresenter
 	}
 
 
-	/**
-	 * Gets the context.
-	 */
 	public function getContext(): ?Nette\DI\Container
 	{
 		return $this->context;
@@ -84,7 +79,7 @@ final class MicroPresenter implements Application\IPresenter
 			$this->error($e->getMessage());
 		}
 
-		$response = $callback(...array_values($params));
+		$response = $callback(...$params);
 
 		if (is_string($response)) {
 			$response = [$response, []];
@@ -109,13 +104,15 @@ final class MicroPresenter implements Application\IPresenter
 
 
 	/**
-	 * Template factory.
+	 * Creates a template instance with default variables pre-populated.
+	 * @param  ?class-string<Application\UI\Template>  $class
+	 * @param  ?callable(): Latte\Engine  $latteFactory
 	 */
 	public function createTemplate(?string $class = null, ?callable $latteFactory = null): Application\UI\Template
 	{
 		$latte = $latteFactory
 			? $latteFactory()
-			: $this->getContext()->getByType(Nette\Bridges\ApplicationLatte\LatteFactory::class)->create();
+			: $this->context->getByType(Nette\Bridges\ApplicationLatte\LatteFactory::class)->create();
 		$template = $class
 			? new $class
 			: new Nette\Bridges\ApplicationLatte\DefaultTemplate($latte);
@@ -146,7 +143,7 @@ final class MicroPresenter implements Application\IPresenter
 	 * Throws HTTP error.
 	 * @throws Nette\Application\BadRequestException
 	 */
-	public function error(string $message = '', int $httpCode = Http\IResponse::S404_NotFound): void
+	public function error(string $message = '', int $httpCode = Http\IResponse::S404_NotFound): never
 	{
 		throw new Application\BadRequestException($message, $httpCode);
 	}

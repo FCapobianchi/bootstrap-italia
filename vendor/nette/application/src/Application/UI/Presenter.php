@@ -1,11 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
-
-declare(strict_types=1);
 
 namespace Nette\Application\UI;
 
@@ -77,13 +75,13 @@ abstract class Presenter extends Control implements Application\IPresenter
 
 	public int $invalidLinkMode = self::InvalidLinkSilent;
 
-	/** @var array<callable(self): void>  Occurs before starup() */
+	/** @var array<callable(static): void>  Occurs before starup() */
 	public array $onStartup = [];
 
-	/** @var array<callable(self): void>  Occurs before render*() and after beforeRender() */
+	/** @var array<callable(static): void>  Occurs before render*() and after beforeRender() */
 	public array $onRender = [];
 
-	/** @var array<callable(self, Application\Response): void>  Occurs before shutdown() */
+	/** @var array<callable(static, Application\Response): void>  Occurs before shutdown() */
 	public array $onShutdown = [];
 
 	/** automatically call canonicalize() */
@@ -92,12 +90,21 @@ abstract class Presenter extends Control implements Application\IPresenter
 	/** use absolute Urls or paths? */
 	public bool $absoluteUrls = false;
 
-	/** @deprecated  use #[Requires(methods: ...)] to specify allowed methods */
+	/**
+	 * @var list<string>
+	 * @deprecated  use #[Requires(methods: ...)] to specify allowed methods
+	 */
 	public array $allowedMethods = ['GET', 'POST', 'HEAD', 'PUT', 'DELETE', 'PATCH'];
 	private ?Nette\Application\Request $request = null;
 	private ?Nette\Application\Response $response = null;
+
+	/** @var array<string, array<string, mixed>> */
 	private array $globalParams = [];
+
+	/** @var array<string, mixed> */
 	private array $globalState;
+
+	/** @var ?array<string, string|false> */
 	private ?array $globalStateSinces;
 	private string $action = '';
 	private string $view = '';
@@ -128,14 +135,15 @@ abstract class Presenter extends Control implements Application\IPresenter
 
 
 	/**
-	 * Returns self.
+	 * @return ($throw is true ? static : static)
 	 */
-	final public function getPresenter(): static
+	final public function getPresenter(bool $throw = true): static
 	{
 		return $this;
 	}
 
 
+	/** @deprecated */
 	final public function getPresenterIfExists(): static
 	{
 		return $this;
@@ -158,16 +166,22 @@ abstract class Presenter extends Control implements Application\IPresenter
 	}
 
 
+	/**
+	 * Checks whether the current presenter belongs to the given module.
+	 */
 	public function isModuleCurrent(string $module): bool
 	{
-		$current = Helpers::splitName($this->getName())[0];
+		$current = Helpers::splitName((string) $this->getName())[0];
 		return str_starts_with($current . ':', ltrim($module . ':', ':'));
 	}
 
 
+	/**
+	 * Checks whether the current request was forwarded from another presenter or action.
+	 */
 	public function isForwarded(): bool
 	{
-		return $this->forwarded || $this->request->isMethod($this->request::FORWARD);
+		return $this->forwarded || $this->request?->isMethod($this->request::FORWARD);
 	}
 
 
@@ -211,7 +225,7 @@ abstract class Presenter extends Control implements Application\IPresenter
 
 			// autoload components
 			foreach ($this->globalParams as $id => $foo) {
-				$this->getComponent((string) $id, throw: false);
+				$this->getComponent($id, throw: false);
 			}
 
 			if ($this->autoCanonicalize) {
@@ -278,6 +292,7 @@ abstract class Presenter extends Control implements Application\IPresenter
 
 
 	/**
+	 * Called before action method. Override to run initialization common to all actions.
 	 * @return void
 	 */
 	protected function startup()
@@ -287,7 +302,7 @@ abstract class Presenter extends Control implements Application\IPresenter
 
 
 	/**
-	 * Common render method.
+	 * Called before the view is rendered. Override to set up common template variables.
 	 * @return void
 	 */
 	protected function beforeRender()
@@ -296,13 +311,16 @@ abstract class Presenter extends Control implements Application\IPresenter
 
 
 	/**
-	 * Common render method.
+	 * Called after the view is rendered. Override for post-render processing.
 	 */
 	protected function afterRender(): void
 	{
 	}
 
 
+	/**
+	 * Called after the response is ready. Override for cleanup after request handling.
+	 */
 	protected function shutdown(Application\Response $response): void
 	{
 	}
@@ -362,6 +380,7 @@ abstract class Presenter extends Control implements Application\IPresenter
 
 	/**
 	 * Returns pair signal receiver and name.
+	 * @return ?array{string, string}
 	 */
 	final public function getSignal(): ?array
 	{
@@ -394,7 +413,7 @@ abstract class Presenter extends Control implements Application\IPresenter
 			return $this->signalReceiver === $component;
 		}
 
-		return $this->signalReceiver === $component && strcasecmp($signal, $this->signal) === 0;
+		return $this->signalReceiver === $component && strcasecmp((string) $signal, $this->signal) === 0;
 	}
 
 
@@ -499,7 +518,7 @@ abstract class Presenter extends Control implements Application\IPresenter
 			}
 		}
 
-		$file = strtr(Arrays::first($files), '/', DIRECTORY_SEPARATOR);
+		$file = strtr($files[0], '/', DIRECTORY_SEPARATOR);
 		$this->error("Page not found. Missing template '$file'.");
 	}
 
@@ -522,7 +541,7 @@ abstract class Presenter extends Control implements Application\IPresenter
 		}
 
 		if ($this->layout) {
-			$file = strtr(Arrays::first($files), '/', DIRECTORY_SEPARATOR);
+			$file = strtr($files[0], '/', DIRECTORY_SEPARATOR);
 			throw new Nette\FileNotFoundException("Layout not found. Missing template '$file'.");
 		}
 
@@ -532,17 +551,17 @@ abstract class Presenter extends Control implements Application\IPresenter
 
 	/**
 	 * Formats layout template file names.
-	 * @return string[]
+	 * @return non-empty-list<string>
 	 */
 	public function formatLayoutTemplateFiles(): array
 	{
-		if (preg_match('#/|\\\#', (string) $this->layout)) {
+		if (is_string($this->layout) && preg_match('#/|\\\#', $this->layout)) {
 			return [$this->layout];
 		}
 
 		$layout = $this->layout ?: 'layout';
-		$dir = dirname(static::getReflection()->getFileName());
-		$levels = substr_count($this->getName(), ':');
+		$dir = dirname((string) static::getReflection()->getFileName());
+		$levels = substr_count((string) $this->getName(), ':');
 		if (!is_dir("$dir/templates")) {
 			$dir = dirname($origDir = $dir);
 			if (!is_dir("$dir/templates")) {
@@ -554,7 +573,7 @@ abstract class Presenter extends Control implements Application\IPresenter
 			}
 		}
 
-		[, $presenter] = Helpers::splitName($this->getName());
+		[, $presenter] = Helpers::splitName((string) $this->getName());
 		$list = [
 			"$dir/templates/$presenter/@$layout.latte",
 			"$dir/templates/$presenter.@$layout.latte",
@@ -569,11 +588,11 @@ abstract class Presenter extends Control implements Application\IPresenter
 
 	/**
 	 * Formats view template file names.
-	 * @return string[]
+	 * @return non-empty-list<string>
 	 */
 	public function formatTemplateFiles(): array
 	{
-		$dir = dirname(static::getReflection()->getFileName());
+		$dir = dirname((string) static::getReflection()->getFileName());
 		if (!is_dir("$dir/templates")) {
 			$dir = dirname($origDir = $dir);
 			if (!is_dir("$dir/templates")) {
@@ -583,7 +602,7 @@ abstract class Presenter extends Control implements Application\IPresenter
 			}
 		}
 
-		[, $presenter] = Helpers::splitName($this->getName());
+		[, $presenter] = Helpers::splitName((string) $this->getName());
 		return [
 			"$dir/templates/$presenter/$this->view.latte",
 			"$dir/templates/$presenter.$this->view.latte",
@@ -609,6 +628,11 @@ abstract class Presenter extends Control implements Application\IPresenter
 	}
 
 
+	/**
+	 * @template T of Template
+	 * @param ?class-string<T>  $class
+	 * @return ($class is null ? Template : T)
+	 */
 	protected function createTemplate(?string $class = null): Template
 	{
 		$class ??= $this->formatTemplateClass();
@@ -616,6 +640,7 @@ abstract class Presenter extends Control implements Application\IPresenter
 	}
 
 
+	/** @return ?class-string<Template> */
 	public function formatTemplateClass(): ?string
 	{
 		$base = preg_replace('#Presenter$#', '', static::class);
@@ -814,14 +839,20 @@ abstract class Presenter extends Control implements Application\IPresenter
 	}
 
 
-	/** @deprecated @internal */
+	/**
+	 * @deprecated @internal
+	 * @param  array<string, mixed>  $args
+	 */
 	protected function createRequest(Component $component, string $destination, array $args, string $mode): ?string
 	{
 		return $this->linkGenerator->link($destination, $args, $component, $mode);
 	}
 
 
-	/** @deprecated @internal */
+	/**
+	 * @deprecated @internal
+	 * @return array{absolute: bool, path: string, signal: bool, args: ?array<string, mixed>, fragment: string}
+	 */
 	public static function parseDestination(string $destination): array
 	{
 		return LinkGenerator::parseDestination($destination);
@@ -884,6 +915,7 @@ abstract class Presenter extends Control implements Application\IPresenter
 		}
 
 		$request = clone $data[1];
+		assert($request instanceof Application\Request);
 		$session->remove($key);
 		$params = $request->getParameters();
 		$params[self::FlashKey] = $this->getFlashKey();
@@ -902,7 +934,7 @@ abstract class Presenter extends Control implements Application\IPresenter
 
 	/**
 	 * Descendant can override this method to return the names of custom persistent components.
-	 * @return string[]
+	 * @return list<string>
 	 */
 	public static function getPersistentComponents(): array
 	{
@@ -912,6 +944,8 @@ abstract class Presenter extends Control implements Application\IPresenter
 
 	/**
 	 * Saves state information for all subcomponents to $this->globalState.
+	 * @param  ?class-string  $forClass
+	 * @return array<string, mixed>
 	 */
 	public function getGlobalState(?string $forClass = null): array
 	{
@@ -937,13 +971,14 @@ abstract class Presenter extends Control implements Application\IPresenter
 
 			$persistents = $this->getReflection()->getPersistentComponents();
 
+			$since = false;
 			foreach ($this->getComponentTree() as $component) {
 				if ($component->getParent() === $this) {
 					// counts on child-first search
-					$since = $persistents[$component->getName()]['since'] ?? false; // false = nonpersistent
+					$since = $persistents[(string) $component->getName()]['since'] ?? false; // false = nonpersistent
 				}
 
-				if (!$component instanceof StatePersistent) {
+				if (!$component instanceof StatePersistent || !$component instanceof Component) {
 					continue;
 				}
 
@@ -1003,13 +1038,14 @@ abstract class Presenter extends Control implements Application\IPresenter
 		// init $this->globalParams
 		$this->globalParams = [];
 		$selfParams = [];
+		$request = $this->getRequest();
 
-		$params = $this->request->getParameters();
-		if (($tmp = $this->request->getPost('_' . self::SignalKey)) !== null) {
+		$params = $request->getParameters();
+		if (($tmp = $request->getPost('_' . self::SignalKey)) !== null) {
 			$params[self::SignalKey] = $tmp;
 		} elseif ($this->isAjax()) {
-			$params += $this->request->getPost();
-			if (($tmp = $this->request->getPost(self::SignalKey)) !== null) {
+			$params += $request->getPost();
+			if (($tmp = $request->getPost(self::SignalKey)) !== null) {
 				$params[self::SignalKey] = $tmp;
 			}
 		}
@@ -1061,6 +1097,7 @@ abstract class Presenter extends Control implements Application\IPresenter
 
 	/**
 	 * Pops parameters for specified component.
+	 * @return array<string, mixed>
 	 * @internal
 	 */
 	final public function popGlobalParameters(string $id): array
@@ -1149,6 +1186,9 @@ abstract class Presenter extends Control implements Application\IPresenter
 	}
 
 
+	/**
+	 * @return ($namespace is null ? Http\Session : Http\SessionSection)
+	 */
 	final public function getSession(?string $namespace = null): Http\Session|Http\SessionSection
 	{
 		if (empty($this->session)) {

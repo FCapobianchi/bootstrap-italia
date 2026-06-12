@@ -1,11 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
-
-declare(strict_types=1);
 
 namespace Nette\Bridges\ApplicationLatte\Nodes;
 
@@ -25,6 +23,7 @@ use Nette\Application\LinkGenerator;
 
 /**
  * {linkBase module}
+ * Sets base path prepended to relative link destinations.
  */
 class LinkBaseNode extends StatementNode
 {

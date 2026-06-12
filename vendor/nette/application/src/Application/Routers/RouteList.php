@@ -1,11 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
-
-declare(strict_types=1);
 
 namespace Nette\Application\Routers;
 
@@ -16,6 +14,7 @@ use function count, interface_exists, is_int, is_string, strlen, strncmp, substr
 
 /**
  * The router broker.
+ * @implements \ArrayAccess<int, Nette\Routing\Router>
  */
 class RouteList extends Nette\Routing\RouteList implements Nette\Routing\Router, \ArrayAccess
 {
@@ -33,6 +32,8 @@ class RouteList extends Nette\Routing\RouteList implements Nette\Routing\Router,
 
 	/**
 	 * Support for modules.
+	 * @param  array<string, mixed>  $params
+	 * @return ?array<string, mixed>
 	 */
 	protected function completeParameters(array $params): ?array
 	{
@@ -47,11 +48,12 @@ class RouteList extends Nette\Routing\RouteList implements Nette\Routing\Router,
 
 	/**
 	 * Constructs absolute URL from array.
+	 * @param  array<string, mixed>  $params
 	 */
 	public function constructUrl(array $params, Nette\Http\UrlScript $refUrl): ?string
 	{
 		if ($this->module) {
-			if (strncmp($params[self::PresenterKey], $this->module, strlen($this->module)) !== 0) {
+			if (!str_starts_with($params[self::PresenterKey], $this->module)) {
 				return null;
 			}
 
@@ -62,6 +64,7 @@ class RouteList extends Nette\Routing\RouteList implements Nette\Routing\Router,
 	}
 
 
+	/** @param  array<string, mixed>|string|\Closure(Nette\Http\IRequest, Nette\Http\IResponse): Nette\Application\Response  $metadata */
 	public function addRoute(
 		#[Language('TEXT')]
 		string $mask,
@@ -74,6 +77,9 @@ class RouteList extends Nette\Routing\RouteList implements Nette\Routing\Router,
 	}
 
 
+	/**
+	 * Creates a sub-router scoped to the given module and attaches it to this list.
+	 */
 	public function withModule(string $module): static
 	{
 		$router = new static;

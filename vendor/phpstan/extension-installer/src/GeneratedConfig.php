@@ -21,7 +21,7 @@ final class GeneratedConfig
         0 => 'extension.neon',
       ),
     ),
-    'version' => 'dev-master ede2625',
+    'version' => 'dev-master 29ca070',
     'phpstanVersionConstraint' => '>=2.1.40.0-dev, <3.0.0.0-dev',
   ),
 );

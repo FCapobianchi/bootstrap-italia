@@ -1,11 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
-
-declare(strict_types=1);
 
 namespace Nette\Bridges\ApplicationDI;
 
@@ -22,14 +20,30 @@ use function is_array, is_string, sprintf;
 
 /**
  * Application extension for Nette DI.
+ *
+ * @property object{
+ *     debugger: bool|null,
+ *     errorPresenter: string|array{'4xx': string, '5xx': string},
+ *     catchExceptions: bool,
+ *     mapping: string|array<string, string|array<mixed>>|null,
+ *     aliases: array<string, string>,
+ *     scanDirs: list<string>|false,
+ *     scanComposer: bool,
+ *     scanFilter: string,
+ *     silentLinks: bool|null,
+ * } $config
  */
 final class ApplicationExtension extends Nette\DI\CompilerExtension
 {
+	/** @var string[] */
 	private readonly array $scanDirs;
 	private int $invalidLinkMode;
+
+	/** @var array<class-string, true> */
 	private array $checked = [];
 
 
+	/** @param  ?list<string>  $scanDirs */
 	public function __construct(
 		private readonly bool $debugMode = false,
 		?array $scanDirs = null,
@@ -134,7 +148,7 @@ final class ApplicationExtension extends Nette\DI\CompilerExtension
 		$all = [];
 
 		foreach ($builder->findByType(Nette\Application\IPresenter::class) as $def) {
-			$all[$def->getType()] = $def;
+			$all[(string) $def->getType()] = $def;
 		}
 
 		$counter = 0;
@@ -150,16 +164,18 @@ final class ApplicationExtension extends Nette\DI\CompilerExtension
 			$def->addTag(Nette\DI\Extensions\InjectExtension::TagInject)
 				->setAutowired(false);
 
-			if (is_subclass_of($def->getType(), UI\Presenter::class) && $def instanceof Definitions\ServiceDefinition) {
+			$type = $def->getType();
+			assert($type !== null);
+			if (is_subclass_of($type, UI\Presenter::class) && $def instanceof Definitions\ServiceDefinition) {
 				$def->addSetup('$invalidLinkMode', [$this->invalidLinkMode]);
 			}
 
-			$this->compiler->addExportedType($def->getType());
+			$this->compiler->addExportedType($type);
 		}
 	}
 
 
-	/** @return string[] */
+	/** @return list<class-string<Nette\Application\IPresenter>> */
 	private function findPresenters(): array
 	{
 		$config = $this->getConfig();
@@ -190,7 +206,7 @@ final class ApplicationExtension extends Nette\DI\CompilerExtension
 
 		if ($config->scanComposer) {
 			$rc = new \ReflectionClass(ClassLoader::class);
-			$classFile = dirname($rc->getFileName()) . '/autoload_classmap.php';
+			$classFile = dirname((string) $rc->getFileName()) . '/autoload_classmap.php';
 			if (is_file($classFile)) {
 				$this->getContainerBuilder()->addDependency($classFile);
 				$classes = array_merge($classes, array_keys((fn($path) => require $path)($classFile)));
@@ -200,13 +216,13 @@ final class ApplicationExtension extends Nette\DI\CompilerExtension
 		$presenters = [];
 		foreach (array_unique($classes) as $class) {
 			if (
-				fnmatch($config->scanFilter, $class)
+				is_string($class)
+				&& fnmatch($config->scanFilter, $class)
 				&& class_exists($class)
-				&& ($rc = new \ReflectionClass($class))
-				&& $rc->implementsInterface(Nette\Application\IPresenter::class)
-				&& !$rc->isAbstract()
+				&& is_subclass_of($class, Nette\Application\IPresenter::class)
+				&& !(new \ReflectionClass($class))->isAbstract()
 			) {
-				$presenters[] = $rc->getName();
+				$presenters[] = $class;
 			}
 		}
 
@@ -254,6 +270,7 @@ final class ApplicationExtension extends Nette\DI\CompilerExtension
 	}
 
 
+	/** @param class-string $class */
 	private function checkPresenter(string $class): void
 	{
 		if (!is_subclass_of($class, UI\Presenter::class) || isset($this->checked[$class])) {

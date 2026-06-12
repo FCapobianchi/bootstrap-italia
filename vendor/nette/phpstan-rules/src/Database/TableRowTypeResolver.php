@@ -21,8 +21,8 @@ class TableRowTypeResolver
 	 *     PascalCase of the captured portion.
 	 */
 	public function __construct(
-		private ReflectionProvider $reflectionProvider,
-		private array $tables = [],
+		private readonly ReflectionProvider $reflectionProvider,
+		private readonly array $tables = [],
 	) {
 	}
 

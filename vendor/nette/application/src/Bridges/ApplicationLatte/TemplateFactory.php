@@ -1,11 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
-
-declare(strict_types=1);
 
 namespace Nette\Bridges\ApplicationLatte;
 
@@ -16,7 +14,7 @@ use function array_unshift, class_exists, is_a, iterator_to_array, preg_match, p
 
 
 /**
- * Creates a class of parameters of Latte templates.
+ * Creates Latte template instances and injects default variables into them.
  */
 class TemplateFactory implements UI\TemplateFactory
 {
@@ -25,6 +23,7 @@ class TemplateFactory implements UI\TemplateFactory
 	private string $templateClass;
 
 
+	/** @param ?string  $templateClass */
 	public function __construct(
 		private readonly LatteFactory $latteFactory,
 		private readonly ?Nette\Http\IRequest $httpRequest = null,
@@ -32,7 +31,7 @@ class TemplateFactory implements UI\TemplateFactory
 		private readonly ?Nette\Caching\Storage $cacheStorage = null,
 		$templateClass = null,
 	) {
-		if ($templateClass && (!class_exists($templateClass) || !is_a($templateClass, Template::class, true))) {
+		if ($templateClass && (!class_exists($templateClass) || !is_a($templateClass, Template::class, allow_string: true))) {
 			throw new Nette\InvalidArgumentException("Class $templateClass does not implement " . Template::class . ' or it does not exist.');
 		}
 
@@ -41,9 +40,9 @@ class TemplateFactory implements UI\TemplateFactory
 
 
 	/**
-	 * @template T of Template = Template
-	 * @param class-string<T>|null $class
-	 * @return T
+	 * @template T of Template
+	 * @param ?class-string<T>  $class
+	 * @return ($class is null ? Template : T)
 	 */
 	public function createTemplate(?UI\Control $control = null, ?string $class = null): UI\Template
 	{
@@ -71,7 +70,7 @@ class TemplateFactory implements UI\TemplateFactory
 
 	private function injectDefaultVariables(Template $template, ?UI\Control $control): void
 	{
-		$presenter = $control?->getPresenterIfExists();
+		$presenter = $control?->getPresenter(throw: false);
 		$baseUrl = $this->httpRequest
 			? rtrim($this->httpRequest->getUrl()->withoutUserInfo()->getBaseUrl(), '/')
 			: null;
@@ -124,7 +123,7 @@ class TemplateFactory implements UI\TemplateFactory
 
 		$latte->addProvider('cacheStorage', $this->cacheStorage);
 
-		$presenter = $control?->getPresenterIfExists();
+		$presenter = $control?->getPresenter(throw: false);
 		if ($control) {
 			$latte->addProvider('uiControl', $control);
 			$latte->addProvider('uiPresenter', $presenter);
@@ -139,8 +138,8 @@ class TemplateFactory implements UI\TemplateFactory
 		}
 
 		if ($presenter) {
-			$latte->addFunction('isLinkCurrent', [$presenter, 'isLinkCurrent']);
-			$latte->addFunction('isModuleCurrent', [$presenter, 'isModuleCurrent']);
+			$latte->addFunction('isLinkCurrent', $presenter->isLinkCurrent(...));
+			$latte->addFunction('isModuleCurrent', $presenter->isModuleCurrent(...));
 		}
 
 		$latte->addFilter('modifyDate', fn($time, $delta, $unit = null) => $time

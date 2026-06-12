@@ -1,36 +1,40 @@
-<?php
+<?php declare(strict_types=1);
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
 
-declare(strict_types=1);
-
 namespace Nette\Application\UI;
 
 use Nette\Application\Attributes;
 use Nette\Utils\Reflection;
 use function array_fill_keys, array_filter, array_key_exists, array_merge, class_exists, end, preg_match_all, preg_quote, preg_split, strtolower;
-use const PREG_SPLIT_NO_EMPTY;
+use const PHP_VERSION_ID;
 
 
 /**
  * Helpers for Presenter & Component.
+ * @extends \ReflectionClass<object>
  * @property-read class-string<Control> $name
  * @property-read string $fileName
  * @internal
  */
 final class ComponentReflection extends \ReflectionClass
 {
+	/** @var array<string, array<string, array{def: mixed, type: string, since?: ?class-string}>> */
 	private static array $ppCache = [];
+
+	/** @var array<string, array<string, array{since: class-string}>> */
 	private static array $pcCache = [];
+
+	/** @var array<string, array<string, ?\ReflectionMethod>> */
 	private static array $armCache = [];
 
 
 	/**
 	 * Returns array of class properties that are public and have attribute #[Persistent] or #[Parameter] or annotation @persistent.
-	 * @return array<string, array{def: mixed, type: string, since: ?class-string}>
+	 * @return array<string, array{def: mixed, type: string, since?: ?class-string}>
 	 */
 	public function getParameters(): array
 	{
@@ -78,7 +82,7 @@ final class ComponentReflection extends \ReflectionClass
 
 	/**
 	 * Returns array of persistent properties. They are public and have attribute #[Persistent] or annotation @persistent.
-	 * @return array<string, array{def: mixed, type: string, since: class-string}>
+	 * @return array<string, array{def: mixed, type: string, since: ?class-string}>
 	 */
 	public function getPersistentParams(): array
 	{
@@ -115,6 +119,9 @@ final class ComponentReflection extends \ReflectionClass
 	}
 
 
+	/**
+	 * @return list<string>  names of public properties with #[TemplateVariable] attribute
+	 */
 	public function getTemplateVariables(Control $control): array
 	{
 		$res = [];
@@ -169,6 +176,7 @@ final class ComponentReflection extends \ReflectionClass
 
 	/**
 	 * Returns an annotation value.
+	 * @return ?list<mixed>
 	 */
 	public static function parseAnnotation(\Reflector $ref, string $name): ?array
 	{
@@ -216,7 +224,7 @@ final class ComponentReflection extends \ReflectionClass
 
 
 	/**
-	 * @return MethodReflection[]
+	 * @return list<MethodReflection>
 	 */
 	public function getMethods($filter = -1): array
 	{
@@ -228,7 +236,11 @@ final class ComponentReflection extends \ReflectionClass
 	}
 
 
-	/** @deprecated  */
+	/**
+	 * @deprecated
+	 * @param  array<string, mixed>  $args
+	 * @return list<mixed>
+	 */
 	public static function combineArgs(\ReflectionFunctionAbstract $method, array $args): array
 	{
 		return ParameterConverter::toArguments($method, $args);

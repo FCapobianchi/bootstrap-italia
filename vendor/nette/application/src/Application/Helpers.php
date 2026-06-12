@@ -1,11 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
-
-declare(strict_types=1);
 
 namespace Nette\Application;
 
@@ -34,14 +32,16 @@ final class Helpers
 
 
 	/**
-	 * return string[]
+	 * Returns all classes, parent classes, and traits used by the given class, keyed by name.
+	 * @return array<string, class-string>
 	 */
 	public static function getClassesAndTraits(string $class): array
 	{
 		$res = [$class => $class] + class_parents($class);
 		$addTraits = function (string $type) use (&$res, &$addTraits): void {
-			$res += class_uses($type);
-			foreach (class_uses($type) as $trait) {
+			$traits = class_uses($type) ?: [];
+			$res += $traits;
+			foreach ($traits as $trait) {
 				$addTraits($trait);
 			}
 		};

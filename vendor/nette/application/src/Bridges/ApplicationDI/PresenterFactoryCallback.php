@@ -1,11 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
-
-declare(strict_types=1);
 
 namespace Nette\Bridges\ApplicationDI;
 
@@ -27,6 +25,7 @@ final class PresenterFactoryCallback
 	}
 
 
+	/** @param class-string<Nette\Application\IPresenter>  $class */
 	public function __invoke(string $class): Nette\Application\IPresenter
 	{
 		$services = $this->container->findByType($class);
@@ -38,7 +37,9 @@ final class PresenterFactoryCallback
 		}
 
 		if (count($services) === 1) {
-			return $this->container->createService($services[0]);
+			$presenter = $this->container->createService($services[0]);
+			assert($presenter instanceof Nette\Application\IPresenter);
+			return $presenter;
 		}
 
 		if ($this->touchToRefresh) {

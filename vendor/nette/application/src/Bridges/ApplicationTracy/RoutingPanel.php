@@ -1,11 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
-
-declare(strict_types=1);
 
 namespace Nette\Bridges\ApplicationTracy;
 
@@ -20,7 +18,10 @@ use Tracy;
  */
 final class RoutingPanel implements Tracy\IBarPanel
 {
+	/** @var array{path: string, domain: ?string, module: string, routes: array<mixed>} */
 	private array $routes;
+
+	/** @var ?array<string, mixed> */
 	private ?array $matched = null;
 
 
@@ -66,6 +67,7 @@ final class RoutingPanel implements Tracy\IBarPanel
 	}
 
 
+	/** @return array{path: string, domain: ?string, module: string, routes: array<mixed>} */
 	private function analyse(Routing\RouteList $router, ?Nette\Http\IRequest $httpRequest): array
 	{
 		$res = [
@@ -116,6 +118,7 @@ final class RoutingPanel implements Tracy\IBarPanel
 	}
 
 
+	/** @return \ReflectionClass<Nette\Application\IPresenter>|\ReflectionMethod|string|null */
 	private function findSource(): \ReflectionClass|\ReflectionMethod|string|null
 	{
 		$params = $this->matched;

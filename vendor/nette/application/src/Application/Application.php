@@ -1,11 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
-
-declare(strict_types=1);
 
 namespace Nette\Application;
 
@@ -27,48 +25,40 @@ class Application
 	public ?string $errorPresenter = null;
 	public ?string $error4xxPresenter = null;
 
-	/** @var array<callable(self): void>  Occurs before the application loads presenter */
+	/** @var array<callable(static): void>  Occurs before the application loads presenter */
 	public array $onStartup = [];
 
-	/** @var array<callable(self, ?\Throwable): void>  Occurs before the application shuts down */
+	/** @var array<callable(static, ?\Throwable): void>  Occurs before the application shuts down */
 	public array $onShutdown = [];
 
-	/** @var array<callable(self, Request): void>  Occurs when a new request is received */
+	/** @var array<callable(static, Request): void>  Occurs when a new request is received */
 	public array $onRequest = [];
 
-	/** @var array<callable(self, IPresenter): void>  Occurs when a presenter is created */
+	/** @var array<callable(static, IPresenter): void>  Occurs when a presenter is created */
 	public array $onPresenter = [];
 
-	/** @var array<callable(self, Response): void>  Occurs when a new response is ready for dispatch */
+	/** @var array<callable(static, Response): void>  Occurs when a new response is ready for dispatch */
 	public array $onResponse = [];
 
-	/** @var array<callable(self, \Throwable): void>  Occurs when an unhandled exception occurs in the application */
+	/** @var array<callable(static, \Throwable): void>  Occurs when an unhandled exception occurs in the application */
 	public array $onError = [];
 
-	/** @var Request[] */
+	/** @var list<Request> */
 	private array $requests = [];
 	private ?IPresenter $presenter = null;
-	private Nette\Http\IRequest $httpRequest;
-	private Nette\Http\IResponse $httpResponse;
-	private IPresenterFactory $presenterFactory;
-	private Router $router;
 
 
 	public function __construct(
-		IPresenterFactory $presenterFactory,
-		Router $router,
-		Nette\Http\IRequest $httpRequest,
-		Nette\Http\IResponse $httpResponse,
+		private readonly IPresenterFactory $presenterFactory,
+		private readonly Router $router,
+		private readonly Nette\Http\IRequest $httpRequest,
+		private readonly Nette\Http\IResponse $httpResponse,
 	) {
-		$this->httpRequest = $httpRequest;
-		$this->httpResponse = $httpResponse;
-		$this->presenterFactory = $presenterFactory;
-		$this->router = $router;
 	}
 
 
 	/**
-	 * Dispatch a HTTP request to a front controller.
+	 * Dispatches an HTTP request to a front controller.
 	 */
 	public function run(): void
 	{
@@ -97,6 +87,10 @@ class Application
 	}
 
 
+	/**
+	 * Creates request from the current HTTP request via router.
+	 * @throws BadRequestException
+	 */
 	public function createInitialRequest(): Request
 	{
 		$params = $this->router->match($this->httpRequest);
@@ -121,6 +115,9 @@ class Application
 	}
 
 
+	/**
+	 * Processes a presenter request and dispatches the response.
+	 */
 	public function processRequest(Request $request): void
 	{
 		process:
@@ -160,6 +157,9 @@ class Application
 	}
 
 
+	/**
+	 * Creates a forward request to the error presenter, or returns null if not configured.
+	 */
 	public function createErrorRequest(\Throwable $e): ?Request
 	{
 		$errorPresenter = $e instanceof BadRequestException
@@ -197,7 +197,7 @@ class Application
 
 	/**
 	 * Returns all processed requests.
-	 * @return Request[]
+	 * @return list<Request>
 	 */
 	final public function getRequests(): array
 	{
@@ -217,18 +217,12 @@ class Application
 	/********************* services ****************d*g**/
 
 
-	/**
-	 * Returns router.
-	 */
 	public function getRouter(): Router
 	{
 		return $this->router;
 	}
 
 
-	/**
-	 * Returns presenter factory.
-	 */
 	public function getPresenterFactory(): IPresenterFactory
 	{
 		return $this->presenterFactory;

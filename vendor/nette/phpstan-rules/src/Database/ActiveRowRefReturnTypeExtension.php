@@ -2,6 +2,7 @@
 
 namespace Nette\PHPStan\Database;
 
+use Nette\Database\Table\ActiveRow;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
 use PHPStan\Analyser\Scope;
@@ -24,14 +25,14 @@ use function count;
 class ActiveRowRefReturnTypeExtension implements DynamicMethodReturnTypeExtension
 {
 	public function __construct(
-		private TableRowTypeResolver $resolver,
+		private readonly TableRowTypeResolver $resolver,
 	) {
 	}
 
 
 	public function getClass(): string
 	{
-		return 'Nette\Database\Table\ActiveRow';
+		return ActiveRow::class;
 	}
 
 
@@ -47,6 +48,10 @@ class ActiveRowRefReturnTypeExtension implements DynamicMethodReturnTypeExtensio
 		Scope $scope,
 	): ?Type
 	{
+		if ($methodCall->isFirstClassCallable()) {
+			return null;
+		}
+
 		$args = $methodCall->getArgs();
 		if ($args === []) {
 			return null;

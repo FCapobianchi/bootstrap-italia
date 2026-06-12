@@ -38,8 +38,8 @@ class RemoveFailingReturnTypeExtension implements ExpressionTypeResolverExtensio
 	 */
 	public function __construct(
 		array $items,
-		private DynamicReturnTypeExtensionRegistryProvider $registryProvider,
-		private ReflectionProvider $reflectionProvider,
+		private readonly DynamicReturnTypeExtensionRegistryProvider $registryProvider,
+		private readonly ReflectionProvider $reflectionProvider,
 	) {
 		foreach ($items as $item) {
 			if (str_contains($item, '::')) {
@@ -54,6 +54,12 @@ class RemoveFailingReturnTypeExtension implements ExpressionTypeResolverExtensio
 
 	public function getType(Expr $expr, Scope $scope): ?Type
 	{
+		if (($expr instanceof FuncCall || $expr instanceof MethodCall || $expr instanceof StaticCall)
+			&& $expr->isFirstClassCallable()
+		) {
+			return null;
+		}
+
 		if ($expr instanceof FuncCall) {
 			return $this->resolveFuncCall($expr, $scope);
 		}

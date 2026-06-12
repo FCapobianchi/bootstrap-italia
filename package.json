@@ -3,6 +3,7 @@
 	"dependencies": {
 		"bootstrap-italia": "^2.18.1",
 		"fs-extra": "^11.3.5",
+		"naja": "^3.3.3",
 		"nette-forms": "^3.3",
 		"typeface-lora": "^1.1.13",
 		"typeface-roboto-mono": "^1.1.13",

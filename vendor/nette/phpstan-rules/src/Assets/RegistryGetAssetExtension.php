@@ -2,6 +2,7 @@
 
 namespace Nette\PHPStan\Assets;
 
+use Nette\Assets\Registry;
 use PhpParser\Node\Expr\MethodCall;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\MethodReflection;
@@ -19,14 +20,14 @@ use function count;
 class RegistryGetAssetExtension implements DynamicMethodReturnTypeExtension
 {
 	public function __construct(
-		private MapperTypeResolver $resolver,
+		private readonly MapperTypeResolver $resolver,
 	) {
 	}
 
 
 	public function getClass(): string
 	{
-		return 'Nette\Assets\Registry';
+		return Registry::class;
 	}
 
 
@@ -43,6 +44,10 @@ class RegistryGetAssetExtension implements DynamicMethodReturnTypeExtension
 		Scope $scope,
 	): ?Type
 	{
+		if ($methodCall->isFirstClassCallable()) {
+			return null;
+		}
+
 		$args = $methodCall->getArgs();
 		if ($args === []) {
 			return null;

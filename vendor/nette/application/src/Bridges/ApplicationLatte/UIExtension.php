@@ -1,11 +1,9 @@
-<?php
+<?php declare(strict_types=1);
 
 /**
  * This file is part of the Nette Framework (https://nette.org)
  * Copyright (c) 2004 David Grudl (https://davidgrudl.com)
  */
-
-declare(strict_types=1);
 
 namespace Nette\Bridges\ApplicationLatte;
 
@@ -32,7 +30,7 @@ final class UIExtension extends Latte\Extension
 
 	public function getFilters(): array
 	{
-		$presenter = $this->control?->getPresenterIfExists();
+		$presenter = $this->control?->getPresenter(throw: false);
 		return [
 			'modifyDate' => fn($time, $delta, $unit = null) => $time
 				? Nette\Utils\DateTime::from($time)->modify($delta . $unit)
@@ -47,7 +45,7 @@ final class UIExtension extends Latte\Extension
 
 	public function getFunctions(): array
 	{
-		if ($presenter = $this->control?->getPresenterIfExists()) {
+		if ($presenter = $this->control?->getPresenter(throw: false)) {
 			return [
 				'isLinkCurrent' => $presenter->isLinkCurrent(...),
 				'isModuleCurrent' => $presenter->isModuleCurrent(...),
@@ -59,7 +57,7 @@ final class UIExtension extends Latte\Extension
 
 	public function getProviders(): array
 	{
-		$presenter = $this->control?->getPresenterIfExists();
+		$presenter = $this->control?->getPresenter(throw: false);
 		$httpResponse = $presenter?->getHttpResponse();
 		return [
 			'coreParentFinder' => $this->findLayoutTemplate(...),
@@ -94,7 +92,7 @@ final class UIExtension extends Latte\Extension
 	{
 		return [
 			'snippetRendering' => $this->snippetRenderingPass(...),
-			'applyLinkBase' => [Nodes\LinkBaseNode::class, 'applyLinkBasePass'],
+			'applyLinkBase' => Nodes\LinkBaseNode::applyLinkBasePass(...),
 		];
 	}
 
@@ -134,7 +132,7 @@ final class UIExtension extends Latte\Extension
 		$auto = $tag->parser->stream->is('auto');
 		$node = ExtendsNode::create($tag);
 		if ($auto) {
-			$node->extends = new AuxiliaryNode(fn() => '$this->global->uiPresenter->findLayoutTemplateFile()');
+			$node->extends = new AuxiliaryNode(fn() => '($this->getReferringTemplate() ? null : $this->global->uiPresenter->findLayoutTemplateFile())');
 		}
 		return $node;
 	}
